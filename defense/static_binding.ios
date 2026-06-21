@@ -1,0 +1,40 @@
+! ============================================================
+! static_binding.ios
+! Manual ip source binding for hosts with static IPs.
+!
+! Context: DHCP Snooping only populates the binding table for
+! hosts that obtain leases via DHCP. Any statically-addressed
+! host (like HTTPServer-1) must be added manually — otherwise
+! DAI will drop all of its ARP traffic.
+!
+! Author : Ahmed El Euch
+! Project: ARP Spoofing & DAI Lab
+! ============================================================
+!
+! ── How to find the MAC address of a static host ─────────────
+! On the host (Linux):
+!   ip link show eth0
+!
+! On the switch (after the host has sent any L2 traffic):
+!   show mac address-table | include <last-4-of-IP>
+!
+! ── Add the static binding ───────────────────────────────────
+! Syntax:
+!   ip source binding <MAC> vlan <VLAN-ID> <IP> interface <INTERFACE>
+!
+! Example for HTTPServer-1:
+ip source binding 08:00:27:ff:ee:dd vlan 10 192.168.10.20 interface GigabitEthernet0/2
+!
+! ── Verify ───────────────────────────────────────────────────
+! show ip dhcp snooping binding
+!
+! The static entry will appear with type "static" and
+! lease time "infinite" — unlike DHCP entries which expire.
+!
+! ── Important Notes ──────────────────────────────────────────
+! - This is an operational maintenance burden at scale.
+! - Every static IP host added to the network needs a
+!   corresponding entry here, or DAI will block it.
+! - Consider using 802.1X + dynamic policy assignment for
+!   environments with many static-IP devices.
+! ============================================================

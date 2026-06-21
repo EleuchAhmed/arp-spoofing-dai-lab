@@ -1,0 +1,82 @@
+! ============================================================
+! layer2switch-1 — Cisco IOSv-L2 Full Configuration
+! Project: ARP Spoofing & DAI Lab
+! Author : Ahmed El Euch
+! ============================================================
+!
+! ── VLAN Setup ───────────────────────────────────────────────
+vlan 10
+ name USERS
+!
+! ── Access Ports (all hosts on VLAN 10) ──────────────────────
+interface GigabitEthernet0/0
+ description "Uplink to R1"
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description "Ubuntu Victim"
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description "HTTPServer-1 (static IP)"
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+!
+interface GigabitEthernet0/3
+ description "Kali Attacker"
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+!
+! ── DHCP Snooping ────────────────────────────────────────────
+! Enables the switch to observe DHCP handshakes and build the
+! binding table used by DAI as its source of truth.
+!
+ip dhcp snooping
+ip dhcp snooping vlan 10
+!
+! Trust the uplink toward R1 (the real DHCP server).
+! Only DHCPACK/OFFER packets from this direction are recorded.
+interface GigabitEthernet0/0
+ ip dhcp snooping trust
+!
+! Rate-limit DHCP on untrusted host ports (anti-starvation)
+interface range GigabitEthernet0/1-3
+ ip dhcp snooping limit rate 15
+!
+! ── Static Binding for HTTPServer-1 (static IP host) ─────────
+! HTTPServer-1 never triggers DHCP, so it has no automatic
+! binding. Without this entry DAI would drop its ARP traffic.
+!
+! Replace 08:00:27:ff:ee:dd with the actual MAC of HTTPServer-1
+ip source binding 08:00:27:ff:ee:dd vlan 10 192.168.10.20 interface GigabitEthernet0/2
+!
+! ── Dynamic ARP Inspection ───────────────────────────────────
+! Intercepts every ARP frame on untrusted ports and validates
+! (sender-MAC, sender-IP) against the DHCP snooping binding table.
+! No match = DROP.
+!
+ip arp inspection vlan 10
+!
+! Trust the uplink — R1's own ARP traffic must pass uninspected
+! (the router is not in the snooping table as a client)
+interface GigabitEthernet0/0
+ ip arp inspection trust
+!
+! Rate-limit ARP on host ports to prevent ARP flood DoS
+interface range GigabitEthernet0/1-3
+ ip arp inspection limit rate 15
+!
+! ── Verification Commands ────────────────────────────────────
+! show ip dhcp snooping
+! show ip dhcp snooping binding
+! show ip arp inspection
+! show ip arp inspection interfaces
+! show ip arp inspection statistics vlan 10
+! show ip arp inspection vlan 10
+! ============================================================

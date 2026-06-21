@@ -1,0 +1,5 @@
+# ARP Spoofing & DAI Lab — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+scapy>=2.5.0
+netfilterqueue>=1.1.0   # only needed for modify_http.py (Linux only)

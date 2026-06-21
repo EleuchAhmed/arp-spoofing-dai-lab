@@ -1,0 +1,46 @@
+! ============================================================
+! R1 — Cisco IOSv Full Configuration
+! Roles: Default Gateway · DHCP Server · NAT
+! Project: ARP Spoofing & DAI Lab
+! Author : Ahmed El Euch
+! ============================================================
+!
+! ── Interfaces ───────────────────────────────────────────────
+!
+! LAN-facing interface (toward layer2switch-1)
+interface FastEthernet0/0
+ description "LAN — VLAN 10"
+ ip address 192.168.10.1 255.255.255.0
+ ip nat inside
+ no shutdown
+!
+! WAN-facing interface (toward GNS3 NAT node)
+interface GigabitEthernet1/0
+ description "WAN — NAT node"
+ ip address dhcp
+ ip nat outside
+ no shutdown
+!
+! ── DHCP Pool ────────────────────────────────────────────────
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+!
+ip dhcp pool LAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+ lease 1
+!
+! ── NAT ──────────────────────────────────────────────────────
+access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet1/0 overload
+!
+! ── Default Route ────────────────────────────────────────────
+! GNS3 NAT node gateway — automatically set via DHCP on Gi1/0.
+! If static is needed: ip route 0.0.0.0 0.0.0.0 192.168.42.1
+!
+! ── Verification Commands ────────────────────────────────────
+! show ip interface brief
+! show ip dhcp binding
+! show ip nat translations
+! show ip route
+! ============================================================
